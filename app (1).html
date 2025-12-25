@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AETHER | Enterprise Digital Solutions</title>
+    <style>
+        :root {
+            --bg-color: #050505;
+            --text-main: #ffffff;
+            --text-muted: #888888;
+            --accent: #00f2ff;
+            --accent-glow: rgba(0, 242, 255, 0.4);
+            --card-bg: rgba(255, 255, 255, 0.03);
+            --card-border: rgba(255, 255, 255, 0.1);
+            --font-display: 'Helvetica Neue', Arial, sans-serif;
+            --font-mono: 'Courier New', Courier, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            cursor: none; /* Custom cursor handling */
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font-display);
+            overflow-x: hidden;
+            width: 100vw;
+            min-height: 100vh;
+        }
+
+        /* --- Custom Cursor --- */
+        #cursor {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 20px;
+            height: 20px;
+            border: 1px solid var(--text-main);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            transition: width 0.3s, height 0.3s, background-color 0.3s;
+            mix-blend-mode: difference;
+        }
+
+        #cursor.hovered {
+            width: 50px;
+            height: 50px;
+            background-color: var(--text-main);
+            border-color: transparent;
+        }
+
+        /* --- Shader Background --- */
+        #shader-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.6;
+        }
+
+        /* --- Navigation (Magnetic) --- */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 2rem 3rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+            mix-blend-mode: exclusion;
+        }
+
+        .logo {
+            font-weight: 900;
+            font-size: 1.5rem;
+            letter-spacing: -1px;
+            text-transform: uppercase;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .magnetic-btn {
+            position: relative;
+            padding: 10px 20px;
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: color 0.3s;
+        }
+
+        .magnetic-btn span {
+            display: inline-block;
+            pointer-events: none; /* Important for JS calculation */
+        }
+
+        /* --- Layout Grid (Rejection/Modular Style) --- */
+        .container {
+            position: relative;
+            z-index: 10;
+            padding-top: 15vh;
+            width: 100%;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding-left: 2rem;
+            padding-right: 2rem;
+            padding-bottom: 10rem;
+        }
+
+        .hero-section {
+            border-bottom: 1px solid var(--card-border);
+            padding-bottom: 4rem;
+            margin-bottom: 4rem;
+        }
+
+        h1 {
+            font-size: 8vw;
+            line-height: 0.9;
+            font-weight: 800;
+            text-transform: uppercase;
+            mix-blend-mode: overlay;
+            margin-bottom: 2rem;
+        }
+
+        .hero-sub {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-top: 2rem;
+            font-family: var(--font-mono);
+            color: var(--text-muted);
+        }
+
+        /* --- 3D Tilt Cards Section --- */
+        .projects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 2rem;
+            margin-top: 4rem;
+        }
+
+        .card-wrapper {
+            perspective: 1000px; /* Essential for 3D */
+        }
+
+        .project-card {
+            position: relative;
+            height: 500px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transform-style: preserve-3d;
+            transition: transform 0.1s ease-out; /* Smooth follow, but snappy enough */
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        /* Inner content for parallax effect inside card */
+        .card-content {
+            transform: translateZ(40px);
+        }
+
+        .card-meta {
+            font-family: var(--font-mono);
+            color: var(--accent);
+            font-size: 0.8rem;
+            margin-bottom: 1rem;
+            display: block;
+        }
+
+        .card-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            line-height: 1;
+            margin-bottom: 1rem;
+        }
+
+        .card-desc {
+            color: var(--text-muted);
+            font-size: 1rem;
+            line-height: 1.5;
+            max-width: 80%;
+        }
+
+        .card-visual {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) translateZ(0px);
+            width: 60%;
+            height: 60%;
+            border-radius: 50%;
+            background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+            opacity: 0.2;
+            filter: blur(40px);
+            pointer-events: none;
+            transition: all 0.5s ease;
+        }
+
+        .project-card:hover .card-visual {
+            width: 80%;
+            height: 80%;
+            opacity: 0.4;
+        }
+
+        /* Glare effect */
+        .card-glare {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                125deg,
+                rgba(255,255,255,0) 0%,
+                rgba(255,255,255,0.05) 40%,
+                rgba(255,255,255,0.1) 50%,
+                rgba(255,255,255,0.05) 60%,
+                rgba(255,255,255,0) 100%
+            );
+            transform: translateZ(1px); /* Sit on top */
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+            mix-blend-mode: overlay;
+        }
+
+        .project-card:hover .card-glare {
+            opacity: 1;
+        }
+
+        /* --- Bottom Scrolling Light --- */
+        .bottom-light {
+            position: fixed;
+            bottom: -100px;
+            left: 0;
+            width: 100%;
+            height: 200px;
+            background: radial-gradient(ellipse at center, var(--accent) 0%, transparent 70%);
+            filter: blur(80px);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 50;
+            transition: opacity 0.1s;
+        }
+
+        /* --- Rejection/Data Layout Elements --- */
+        .data-strip {
+            display: flex;
+            border-top: 1px solid var(--card-border);
+            padding: 1rem 0;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+        
+        .data-strip div {
+            flex: 1;
+        }
+
+        /* Utility */
+        .text-right { text-align: right; }
+        .hidden-mobile { display: block; }
+        
+        @media (max-width: 768px) {
+            h1 { font-size: 15vw; }
+            .projects-grid { grid-template-columns: 1fr; }
+            .nav-links { display: none; }
+            .hidden-mobile { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Shader Background Canvas -->
+    <canvas id="shader-bg"></canvas>
+
+    <!-- Custom Cursor -->
+    <div id="cursor"></div>
+
+    <!-- Bottom Light Effect -->
+    <div class="bottom-light" id="bottomLight"></div>
+
+    <!-- Navigation -->
+    <nav>
+        <div class="logo magnetic-btn">
+            <span>AETHER</span>
+        </div>
+        <div class="nav-links">
+            <button class="magnetic-btn"><span>Work</span></button>
+            <button class="magnetic-btn"><span>Services</span></button>
+            <button class="magnetic-btn"><span>About</span></button>
+            <button class="magnetic-btn"><span>Contact</span></button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container">
+        
+        <!-- Hero Section -->
+        <section class="hero-section">
+            <div class="data-strip">
+                <div>Loc: 34.0522° N, 118.2437° W</div>
+                <div class="text-right">Sys: Online</div>
+            </div>
+            
+            <h1>Future<br>Proof<br>Systems</h1>
+            
+            <div class="hero-sub">
+                <div style="max-width: 300px;">
+                    We construct enterprise-grade digital environments using state-of-the-art WebGL and AI architecture.
+                </div>
+                <button class="magnetic-btn" style="border: 1px solid var(--text-main); border-radius: 50px;">
+                    <span>Start Project</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Projects Grid (3D Tilt) -->
+        <div class="data-strip">
+            <div>Select Case Studies</div>
+            <div class="text-right">Index 01-04</div>
+        </div>
+
+        <section class="projects-grid">
+            
+            <!-- Card 1 -->
+            <div class="card-wrapper">
+                <div class="project-card">
+                    <div class="card-glare"></div>
+                    <div class="card-visual" style="background: radial-gradient(circle, rgba(255,0,100,0.3) 0%, transparent 70%);"></div>
+                    <div class="card-content">
+                        <span class="card-meta">FINTECH / ARCHITECTURE</span>
+                        <div class="card-title">Nexus<br>Finance</div>
+                    </div>
+                    <div class="card-content">
+                        <p class="card-desc">Real-time algorithmic trading visualization dashboard processed on the edge.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 2 -->
+            <div class="card-wrapper">
+                <div class="project-card">
+                    <div class="card-glare"></div>
+                    <div class="card-visual" style="background: radial-gradient(circle, rgba(0,255,100,0.3) 0%, transparent 70%);"></div>
+                    <div class="card-content">
+                        <span class="card-meta">AI / HEALTHCARE</span>
+                        <div class="card-title">Synapse<br>Core</div>
+                    </div>
+                    <div class="card-content">
+                        <p class="card-desc">Machine learning diagnostic tools integrated with legacy hospital mainframes.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 3 -->
+            <div class="card-wrapper">
+                <div class="project-card">
+                    <div class="card-glare"></div>
+                    <div class="card-visual" style="background: radial-gradient(circle, rgba(0,100,255,0.3) 0%, transparent 70%);"></div>
+                    <div class="card-content">
+                        <span class="card-meta">AUTOMOTIVE / IOT</span>
+                        <div class="card-title">Vector<br>Drive</div>
+                    </div>
+                    <div class="card-content">
+                        <p class="card-desc">Telemetry interfaces for autonomous fleet management systems.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 4 -->
+            <div class="card-wrapper">
+                <div class="project-card">
+                    <div class="card-glare"></div>
+                    <div class="card-visual" style="background: radial-gradient(circle, rgba(255,200,0,0.3) 0%, transparent 70%);"></div>
+                    <div class="card-content">
+                        <span class="card-meta">WEB3 / SECURITY</span>
+                        <div class="card-title">Block<br>Vault</div>
+                    </div>
+                    <div class="card-content">
+                        <p class="card-desc">Decentralized identity verification protocol with zero-knowledge proofs.</p>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <section style="margin-top: 8rem; border-top: 1px solid var(--card-border); padding-top: 4rem; text-align: center;">
+            <h2 style="font-size: 3rem; margin-bottom: 2rem;">Ready to upgrade?</h2>
+            <button class="magnetic-btn" style="font-size: 1.5rem;"><span>Get in touch -></span></button>
+        </section>
+
+    </div>
+
+    <script>
+        /**
+         * 1. Custom Cursor Logic
+         */
+        const cursor = document.getElementById('cursor');
+        const magneticBtns = document.querySelectorAll('.magnetic-btn');
+        const projectCards = document.querySelectorAll('.project-card');
+
+        let mouseX = 0;
+        let mouseY = 0;
+        let cursorX = 0;
+        let cursorY = 0;
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+        });
+
+        // Smooth cursor animation
+        function animateCursor() {
+            const dt = 0.2; // Smoothing factor
+            cursorX += (mouseX - cursorX) * dt;
+            cursorY += (mouseY - cursorY) * dt;
+            
+            cursor.style.left = `${cursorX}px`;
+            cursor.style.top = `${cursorY}px`;
+            
+            requestAnimationFrame(animateCursor);
+        }
+        animateCursor();
+
+        /**
+         * 2. Magnetic Navigation Logic
+         */
+        magneticBtns.forEach(btn => {
+            const span = btn.querySelector('span');
+            
+            btn.addEventListener('mouseenter', () => {
+                cursor.classList.add('hovered');
+            });
+
+            btn.addEventListener('mouseleave', () => {
+                cursor.classList.remove('hovered');
+                // Reset position
+                span.style.transform = `translate(0px, 0px)`;
+            });
+
+            btn.addEventListener('mousemove', (e) => {
+                const rect = btn.getBoundingClientRect();
+                const btnCenterX = rect.left + rect.width / 2;
+                const btnCenterY = rect.top + rect.height / 2;
+
+                const distX = e.clientX - btnCenterX;
+                const distY = e.clientY - btnCenterY;
+
+                // Strength of magnetism
+                const pullStrength = 0.3; 
+
+                // Move the text (span) towards the mouse
+                span.style.transform = `translate(${distX * pullStrength}px, ${distY * pullStrength}px)`;
+            });
+        });
+
+        /**
+         * 3. 3D Tilt Cards Logic
+         */
+        projectCards.forEach(card => {
+            card.addEventListener('mouseenter', () => {
+                cursor.classList.add('hovered');
+            });
+            
+            card.addEventListener('mouseleave', () => {
+                cursor.classList.remove('hovered');
+                // Reset transform
+                card.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`;
+                const glare = card.querySelector('.card-glare');
+                if(glare) glare.style.opacity = 0;
+            });
+
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left; // x position within the element.
+                const y = e.clientY - rect.top;  // y position within the element.
+
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+
+                // Calculate rotation (max 10 degrees)
+                const rotateX = ((y - centerY) / centerY) * -10;
+                const rotateY = ((x - centerX) / centerX) * 10;
+
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
+
+                // Glare effect logic
+                const glare = card.querySelector('.card-glare');
+                if(glare) {
+                    glare.style.background = `radial-gradient(circle at ${x}px ${y}px, rgba(255,255,255,0.15) 0%, transparent 50%)`;
+                    glare.style.opacity = 1;
+                }
+            });
+        });
+
+        /**
+         * 4. Bottom Scrolling Light Effect
+         */
+        const bottomLight = document.getElementById('bottomLight');
+        
+        window.addEventListener('scroll', () => {
+            const scrollPercent = window.scrollY / (document.body.scrollHeight - window.innerHeight);
+            // Light gets brighter as you scroll down
+            const opacity = Math.min(scrollPercent * 2, 0.8); 
+            bottomLight.style.opacity = opacity;
+            
+            // Shift color slightly
+            const hue = 180 + (scrollPercent * 60); // Cyan to Blue/Purple
+            bottomLight.style.background = `radial-gradient(ellipse at center, hsl(${hue}, 100%, 50%) 0%, transparent 70%)`;
+        });
+
+
+        /**
+         * 5. Shader Background (Canvas Animation)
+         * Simulating a flow field / plasma effect
+         */
+        const canvas = document.getElementById('shader-bg');
+        const ctx = canvas.getContext('2d');
+
+        let width, height;
+        let particles = [];
+        const particleCount = 60;
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            initParticles();
+        }
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.vx = (Math.random() - 0.5) * 0.5;
+                this.vy = (Math.random() - 0.5) * 0.5;
+                this.radius = Math.random() * 200 + 100;
+                this.hue = Math.random() > 0.5 ? 180 : 260; // Cyan or Purple
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // Bounce off edges
+                if (this.x < -this.radius) this.x = width + this.radius;
+                if (this.x > width + this.radius) this.x = -this.radius;
+                if (this.y < -this.radius) this.y = height + this.radius;
+                if (this.y > height + this.radius) this.y = -this.radius;
+            }
+
+            draw() {
+                const gradient = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.radius);
+                gradient.addColorStop(0, `hsla(${this.hue}, 80%, 60%, 0.15)`);
+                gradient.addColorStop(1, 'rgba(0,0,0,0)');
+
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            for (let i = 0; i < particleCount; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function animateShader() {
+            ctx.clearRect(0, 0, width, height);
+            
+            // "Lighter" composite mode creates the glowing plasma overlap effect
+            ctx.globalCompositeOperation = 'screen'; 
+
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            
+            requestAnimationFrame(animateShader);
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+        animateShader();
+
+    </script>
+</body>
+</html>
